@@ -12,6 +12,10 @@ SRCREV = "${AUTOREV}"
 
 S = "${WORKDIR}/vendor/qcom/opensource/safelinux-dbg-modules"
 
+# Expose Module.symvers so downstream OOT modules (e.g. cnss2) can add it
+# to KBUILD_EXTRA_SYMBOLS via module.bbclass's kernel-module-* DEPENDS pattern.
+PROVIDES += "kernel-module-safelinux-dbg-modules"
+
 TECHPACK_MODULES = "minidump/minidump.ko \
                     kaslr_store/kaslr_store.ko \
                     memory_dump_v2/memory_dump_v2.ko \
@@ -41,6 +45,22 @@ do_install:append() {
 
     install -d ${D}/${sysconfdir}/qcom_dcc
     install -m 0755 ${S}/qcom_dcc/${QCOM_DCC_CONF} -D ${D}/${sysconfdir}/qcom_dcc/${QCOM_DCC_CONF}
+
+    # qti-techpack.bbclass overrides do_install, so module_do_install does not
+    # stage Module.symvers. Install it here under kernel-module-${BPN}/ so that
+    # module.bbclass adds it to KBUILD_EXTRA_SYMBOLS for any recipe with
+    # DEPENDS += "kernel-module-safelinux-dbg-modules".
+    install -Dm0644 ${S}/Module.symvers \
+        ${D}${includedir}/kernel-module-safelinux-dbg-modules/Module.symvers
+    # Same as module_do_install: drop absolute build paths
+    sed -e 's:${B}/::g' -i ${D}${includedir}/kernel-module-safelinux-dbg-modules/Module.symvers
+}
+
+# gen5 (Nord) only
+do_install:append:gen5() {
+    install -d ${D}${includedir}/safelinux-dbg-modules
+    install -m 0644 ${S}/memory_dump_v21/memory_dump_v21.h ${D}${includedir}/safelinux-dbg-modules/
+    install -m 0644 ${S}/minidump/minidump.h ${D}${includedir}/safelinux-dbg-modules/
 }
 
 RPROVIDES:${PN} += "${@'kernel-module-minidump-${KERNEL_VERSION}'.replace('_', '-')}"
