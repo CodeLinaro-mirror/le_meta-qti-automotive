@@ -53,6 +53,20 @@ check_interface_status() {
 	return 1
 }
 
+# Return 0 only if the physical interface exists and is administratively UP
+# (IFF_UP is bit 0 of /sys/class/net/<iface>/flags).
+# A closed MAC has its clocks/power gated: deleting the mqprio/cbs offload on
+# it makes the driver access the MTL queue registers and ends in a NoC
+# time-out. Unlike check_interface_status() this never brings the interface up.
+iface_is_up() {
+	local iface="$1"
+	local flags
+
+	flags=$(cat /sys/class/net/"$iface"/flags 2>/dev/null) || return 1
+	[ -n "$flags" ] || return 1
+	[ $(( flags & 1 )) -eq 1 ]
+}
+
 print_usage() {
     echo "
 Usage:
@@ -94,6 +108,13 @@ Note:
 del_tc_eth0() {
 	local interface="$1"
 
+	# Physical interface down: its clocks/power are gated. Skip everything
+	# that ends in a driver call (VLAN filter removal, tc offload delete).
+	if ! iface_is_up $interface; then
+		echo "$interface is down, skipping VLAN and tc delete" > $DUMP_TO_KMSG
+		return 0
+	fi
+
 	if [ "$eavb_vlan_id0" -ne 0 ]; then
 		# Bring the VLAN interface down
 		ifconfig $interface.$eavb_vlan_id0 down
@@ -127,6 +148,13 @@ del_tc_eth0() {
 
 del_tc_eth1() {
 	local interface="$1"
+
+	# Physical interface down: its clocks/power are gated. Skip everything
+	# that ends in a driver call (VLAN filter removal, tc offload delete).
+	if ! iface_is_up $interface; then
+		echo "$interface is down, skipping VLAN and tc delete" > $DUMP_TO_KMSG
+		return 0
+	fi
 
 	if [ "$eavb_vlan_id1" -ne 0 ];
 	then
