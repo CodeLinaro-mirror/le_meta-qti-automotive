@@ -9,6 +9,7 @@ DEPENDS += "systemd"
 
 SRC_URI = "file://targets-generator.sh"
 SRC_URI:append = " file://services-enabler.sh"
+SRC_URI:append = " file://platform-env.sh"
 SRC_URI:append = " file://safe-ivi.target"
 SRC_URI:append = " file://nonsafe-ivi.target"
 SRC_URI:append = " file://adas.target"
@@ -48,6 +49,7 @@ SYSTEMD_AUTO_ENABLE:${PN} = "disable"
 
 FILES:${PN} += "${systemd_unitdir}/system-generators/targets-generator"
 FILES:${PN} += "${systemd_unitdir}/system-generators/services-enabler"
+FILES:${PN} += "${systemd_unitdir}/system-environment-generators/platform-env"
 FILES:${PN} += "${systemd_unitdir}/system-generators/modules-blacklist"
 FILES:${PN} += "${sysconfdir}/unified-build/module-blacklist-single-lv-gvm.conf"
 
@@ -66,6 +68,8 @@ do_install:append() {
     install -d ${D}/${systemd_unitdir}/system-generators
     install -m 0755 ${S}/targets-generator.sh ${D}/${systemd_unitdir}/system-generators/targets-generator
     install -m 0755 ${S}/services-enabler.sh ${D}/${systemd_unitdir}/system-generators/services-enabler
+    install -d ${D}/${systemd_unitdir}/system-environment-generators
+    install -m 0755 ${S}/platform-env.sh ${D}/${systemd_unitdir}/system-environment-generators/platform-env
     install -m 0755 ${S}/modules-blacklist.sh ${D}/${systemd_unitdir}/system-generators/modules-blacklist
     install -d ${D}${sysconfdir}/unified-build
     install -m 0644 ${S}/module-blacklist-single-lv-gvm.conf ${D}${sysconfdir}/unified-build/module-blacklist-single-lv-gvm.conf
