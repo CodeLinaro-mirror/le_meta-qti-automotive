@@ -50,6 +50,13 @@ WLAN_PLATFORM_CFG_PROD = "\
                      CONFIG_CNSS_SUPPORT_DUAL_DEV=y \
                      CONFIG_CNSS_REQ_FW_DIRECT=y \
                      "
+do_deploy:append() {
+    install -d ${DEPLOYDIR}/kernel_modules/wlan-platform-dlkm
+    install -D -m 0644 ${B}/cnss2/*.ko ${DEPLOYDIR}/kernel_modules/wlan-platform-dlkm/
+    install -D -m 0644 ${B}/cnss_genl/*.ko ${DEPLOYDIR}/kernel_modules/wlan-platform-dlkm/
+    install -D -m 0644 ${B}/cnss_utils/*.ko ${DEPLOYDIR}/kernel_modules/wlan-platform-dlkm/
+}
+
 
 EXTRA_OEMAKE:append = " ${WLAN_PLATFORM_CFG}"
 EXTRA_OEMAKE:append = " CONFIG_PINCTRL_MSM=n CONFIG_QCOM_MEMORY_DUMP_V2=y CONFIG_PINCTRL_MSM_NO_EXT=y"
