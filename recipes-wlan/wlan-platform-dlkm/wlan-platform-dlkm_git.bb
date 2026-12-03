@@ -59,7 +59,14 @@ do_deploy:append() {
 
 
 EXTRA_OEMAKE:append = " ${WLAN_PLATFORM_CFG}"
-EXTRA_OEMAKE:append = " CONFIG_PINCTRL_MSM=n CONFIG_QCOM_MEMORY_DUMP_V2=y CONFIG_PINCTRL_MSM_NO_EXT=y"
+EXTRA_OEMAKE:append = " CONFIG_PINCTRL_MSM=n CONFIG_PINCTRL_MSM_NO_EXT=y"
+
+# gen5: memory dump driver v2.1 is built out-of-tree by safelinux-dbg-modules,
+# so CONFIG_QCOM_MEMORY_DUMP_V2 is not in kernel .config. Depend on it to get
+# its Module.symvers (KBUILD_EXTRA_SYMBOLS via module.bbclass) and headers.
+DEPENDS:append:gen5 = " kernel-module-safelinux-dbg-modules"
+MEMORY_DUMP_INC = "${STAGING_INCDIR}/safelinux-dbg-modules"
+EXTRA_OEMAKE:append:gen5 = " CONFIG_QCOM_MEMORY_DUMP_V21=y KCFLAGS=-I${MEMORY_DUMP_INC}"
 TECHPACK_MAKE_ARGS = "${EXTRA_OEMAKE} QTI_TECHPACK=true"
 
 do_install:append(){
