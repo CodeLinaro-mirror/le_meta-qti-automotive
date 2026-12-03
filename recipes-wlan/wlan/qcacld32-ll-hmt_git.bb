@@ -57,7 +57,11 @@ _WLAN_CFG_OVERRIDE = "\
                         CONFIG_WLAN_FEATURE_MULTI_LINK_SAP=y \
                         "
 EXTRA_OEMAKE:append = " WLAN_CFG_OVERRIDE=${_WLAN_CFG_OVERRIDE}"
-EXTRA_OEMAKE:append:gen5 = " CONFIG_WLAN_MAX_CPUS=18"
+EXTRA_OEMAKE:append:gen5 = " CONFIG_WLAN_MAX_CPUS=18 \
+                             CONFIG_DP_RX_IRQ_AFFINITY=y \
+                             CONFIG_TSO_DEBUG_LOG_ENABLE=n \
+                             CONFIG_DP_TRACE=n \
+                           "
 
 do_install() {
     module_do_install
@@ -77,4 +81,11 @@ do_install() {
 do_install:append() {
     sed -i "s/gInterfaceChangeWait=500/gInterfaceChangeWait=0/g" ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
     sed -i "s/gSuspendMode=3/gSuspendMode=2/g" ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
+}
+
+# Tune dp ini for tput on gen5 only
+do_install:append:gen5() {
+    sed -i "s/^rx_mode=.*/rx_mode=4/" ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
+    sed -i "/^rx_mode=/a dp_napi_scale_factor=5" ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
+    sed -i "/^rx_mode=/a rx_softirq_max_yield_duration_ns=4000000" ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
 }
